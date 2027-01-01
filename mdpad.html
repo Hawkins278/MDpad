@@ -327,6 +327,26 @@ if ("launchQueue" in window) {
   });
 }
 
+/* ---- Keep the installed-app window on screen. Edge restores the last saved
+   bounds without checking them, and mixed display scaling (e.g. 200% laptop +
+   100% externals) can double the size and push the title bar out of reach.
+   If the window does not fit its display at launch, centre it there. Repeated
+   because crossing displays can rescale the window after the first move. ---- */
+function ensureOnScreen() {
+  if (!matchMedia("(display-mode: standalone)").matches) return;
+  const s = window.screen, slack = 16; // maximised windows overhang by ~8px
+  const left = s.availLeft || 0, top = s.availTop || 0;
+  const fits = screenX >= left - slack && screenY >= top - slack &&
+    screenX + outerWidth <= left + s.availWidth + slack &&
+    screenY + outerHeight <= top + s.availHeight + slack;
+  if (fits) return;
+  const w = Math.round(s.availWidth * 0.8), h = Math.round(s.availHeight * 0.9);
+  window.resizeTo(w, h);
+  window.moveTo(left + Math.round((s.availWidth - w) / 2),
+                top + Math.round((s.availHeight - h) / 2));
+}
+[0, 400, 1200].forEach(ms => setTimeout(ensureOnScreen, ms));
+
 /* ================= Markdown rendering =================
    Self-contained renderer: headings, emphasis, code (inline + fenced),
    lists (nested, ordered, task), blockquotes, tables, links, images,
